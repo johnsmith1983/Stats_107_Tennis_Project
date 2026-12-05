@@ -1,0 +1,280 @@
+---
+title: "Tennis Statistical Analysis"
+author: "Mickey Klimer"
+date: "2026-12-05"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+source("00_requirements.R")
+library(survival)
+
+load("Data/22_DataSaving.RData")
+```
+
+## 1. Descriptive Statistics
+
+This section compares the ace rates of match winners and losers.
+
+```{r}
+# Calculate average ace rates
+winner_mean_rate <- mean(tennis_clean$winner_ace_rate)
+loser_mean_rate <- mean(tennis_clean$loser_ace_rate)
+
+# Calculate the average difference
+mean_rate_difference <- mean(
+  tennis_clean$winner_ace_rate - tennis_clean$loser_ace_rate
+)
+
+winner_mean_rate
+loser_mean_rate
+mean_rate_difference
+```
+The calculations compare the average proportion of service points that resulted in aces for match winners and losers. This helps determine whether winners generally had higher ace rates than their opponents.
+
+## 2. Paired t-test
+
+```{r}
+# Compare winner and loser ace rates within each match
+ace_rate_test <- t.test(
+  tennis_clean$winner_ace_rate,
+  tennis_clean$loser_ace_rate,
+  paired = TRUE
+)
+
+ace_rate_test
+```
+
+The paired t-test found a statistically significant difference between the ace rates of match winners and losers (t = 19.534, df = 2814, p < 2.2 * 10e-16). Winners had an average ace rate approximately 2.72 percentage points higher than their opponents. The 95% confidence interval for the mean difference ranged from 2.45 to 3.00 percentage points. These results provide strong evidence of an association between higher ace rates and winning professional tennis matches, although they do not establish causation.
+
+## 3. Ace Rates by Court Surface
+
+```{r}
+surface_ace_rates <- data.frame(
+  Surface = c("Grass", "Clay", "Hard"),
+
+  Winner_Mean = c(
+    mean(tennis_grass$winner_ace_rate),
+    mean(tennis_clay$winner_ace_rate),
+    mean(tennis_hard$winner_ace_rate)
+  ),
+
+  Loser_Mean = c(
+    mean(tennis_grass$loser_ace_rate),
+    mean(tennis_clay$loser_ace_rate),
+    mean(tennis_hard$loser_ace_rate)
+  ),
+
+  Difference = c(
+    mean(tennis_grass$winner_ace_rate) - mean(tennis_grass$loser_ace_rate),
+    mean(tennis_clay$winner_ace_rate) - mean(tennis_clay$loser_ace_rate),
+    mean(tennis_hard$winner_ace_rate) - mean(tennis_hard$loser_ace_rate)
+  )
+)
+
+surface_ace_rates
+
+# Calculate winner-loser ace-rate differences for each match
+tennis_clean$ace_rate_difference <-
+  tennis_clean$winner_ace_rate - tennis_clean$loser_ace_rate
+
+summary(tennis_clean$ace_rate_difference)
+```
+
+The comparison across court surfaces shows that winners had higher average ace rates than losers on all grass, clay, and hard courts. Grass and hard courts had higher average ace rates than clay courts for both winners and losers. The largest difference between winners and losers occurred on hard courts, at approximately 3.20 percentage points, while clay courts had the smallest difference, at approximately 1.74 percentage points. These descriptive results suggest that court surface may influence the relationship between ace rates and match outcomes.
+
+## 4. Comparing Ace-Rate Differences Across Surfaces
+
+```{r}
+surface_anova <- aov(
+  ace_rate_difference ~ surface,
+  data = tennis_clean
+)
+
+summary(surface_anova)
+```
+Since the p-value is below 0.05, we reject the null hypothesis that all three court surfaces have the same average winner-loser ace-rate difference. There is evidence that the average difference in ace rates between winners and losers varies depending on the court surface
+
+## 5. Tukey Post-Hoc Test
+
+```{r}
+surface_tukey <- TukeyHSD(surface_anova)
+
+surface_tukey
+```
+The Tukey post-hoc test identified significant differences in winner-loser ace-rate differences between grass and clay courts (p = 0.0443) and between hard and clay courts (p = 0.0000076). However, no statistically significant difference was found between hard and grass courts (p = 0.7611). These results suggest that the winner-loser ace-rate difference is generally larger on grass and hard courts than on clay courts.
+
+## 6. ANOVA Assumption Checks
+
+```{r}
+anova_residuals <- residuals(surface_anova)
+
+# Histogram of residuals
+hist(
+  anova_residuals,
+  main = "Histogram of ANOVA Residuals",
+  xlab = "Residuals"
+)
+
+# Normal Q-Q plot
+qqnorm(
+  anova_residuals,
+  main = "Normal Q-Q Plot of ANOVA Residuals"
+)
+
+qqline(anova_residuals)
+```
+
+```{r}
+# Test whether variances are similar across surfaces
+fligner.test(
+  ace_rate_difference ~ surface,
+  data = tennis_clean
+)
+```
+
+## 7. Welch's ANOVA
+
+```{r}
+welch_anova <- oneway.test(
+  ace_rate_difference ~ surface,
+  data = tennis_clean,
+  var.equal = FALSE
+)
+
+welch_anova
+```
+Welch's ANOVA found a statistically significant difference in the average winner-loser ace-rate differences across court surfaces (F = 14.82, df = 2,860.73, p = 4.698 * 10e-7). Unlike ordinary ANOVA, Welch's ANOVA does not assume equal variances across groups. This result provides further evidence that the relationship between ace rates and winning varies across court surfaces.
+
+## 8. Pairwise Welch t-tests
+
+```{r}
+pairwise.t.test(
+  tennis_clean$ace_rate_difference,
+  tennis_clean$surface,
+  pool.sd = FALSE,
+  p.adjust.method = "holm"
+)
+```
+
+Pairwise Welch t-tests with Holm adjustment found significant differences between grass and clay courts (adjusted p = 0.036) and between hard and clay courts (adjusted p = 0.00000028). No significant difference was found between grass and hard courts (adjusted p = 0.519). These results support the finding that winner-loser ace-rate differences are smaller on clay courts than on the other two surfaces.
+
+## 9. Frequency of Winners Having Higher Ace Rates
+
+```{r}
+# Count matches where the winner has a higher ace rate
+winner_higher <- sum(tennis_clean$ace_rate_difference > 0)
+
+# Count matches where the loser has a higher ace rate
+loser_higher <- sum(tennis_clean$ace_rate_difference < 0)
+
+# Count matches where both players have the same ace rate
+equal_rates <- sum(tennis_clean$ace_rate_difference == 0)
+
+# Calculate the proportion of matches where winners have higher ace rates
+winner_higher / (winner_higher + loser_higher)
+```
+
+## Binomial Test
+
+```{r}
+binomial_result <- binom.test(
+  winner_higher,
+  winner_higher + loser_higher,
+  p = 0.5,
+  alternative = "greater"
+)
+
+binomial_result
+```
+Null hypothesis: Winners have a higher ace rate in 50% of non-tied matches.
+Alternative hypothesis: Winners have a higher ace rate in more than 50% of non-tied matches.
+
+The exact binomial test found that winners had a higher ace rate in 64.31% of non-tied matches. This proportion was significantly greater than 50% (p < 0.001). The 95% confidence interval had a lower bound of approximately 62.79%, providing further evidence that winners tend to have higher ace rates than their opponents. These results suggest a strong association between a higher ace rate and winning a professional tennis match, although they do not establish causation.
+
+## 10. Wilcoxon Signed-Rank Test
+
+```{r}
+wilcox_result <- wilcox.test(
+  tennis_clean$winner_ace_rate,
+  tennis_clean$loser_ace_rate,
+  paired = TRUE,
+  exact = FALSE
+)
+
+wilcox_result
+```
+gave a statistical significant result
+
+## 11. Distribution of Ace-Rate Differences
+
+```{r}
+boxplot(
+  tennis_clean$ace_rate_difference,
+  main = "Distribution of Winner-Loser Ace-Rate Differences",
+  ylab = "Ace-Rate Difference",
+  horizontal = TRUE
+)
+
+summary(tennis_clean$ace_rate_difference)
+```
+The boxplot shows that the median winner-loser ace-rate difference is positive, at approximately 0.02186. This indicates that winners generally have higher ace rates than losers. However, there are outliers on both sides of the distribution, showing that some matches had substantially different ace rates in favor of either player.
+
+## 12. Kruskal-Wallis Test
+
+```{r}
+kruskal_result <- kruskal.test(
+  ace_rate_difference ~ surface,
+  data = tennis_clean
+)
+
+kruskal_result
+```
+
+## 13. Pairwise Wilcoxon Tests
+
+```{r}
+pairwise.wilcox.test(
+  tennis_clean$ace_rate_difference,
+  tennis_clean$surface,
+  p.adjust.method = "holm"
+)
+```
+pairwise Welch tests found a significant difference between grass and clay (p = 0.036), but the Wilcoxon comparison did not (p = 0.067). This is possible because Welch tests compare means, while Wilcoxon tests compare ranks and distributions. We should report both results accurately rather than treating them as interchangeable.
+
+## 14. Conditional Logistic Regression
+
+```{r}
+n <- nrow(tennis_clean)
+
+# Create a dataset with one row per player per match
+tennis_long <- data.frame(
+  match_id = rep(1:n, each = 2),
+  surface = rep(tennis_clean$surface, each = 2),
+  ace_rate = c(rbind(
+    tennis_clean$winner_ace_rate,
+    tennis_clean$loser_ace_rate
+  )),
+  won = rep(c(1, 0), times = n)
+)
+
+# Examine the new dataset
+head(tennis_long, 6)
+
+# Check the number of observations
+dim(tennis_long)
+```
+
+```{r}
+# Fit conditional logistic regression
+ace_logistic_model <- clogit(
+  won ~ ace_rate + strata(match_id),
+  data = tennis_long
+)
+
+summary(ace_logistic_model)
+```
+The conditional logistic regression revealed a statistically significant positive association between a player's ace rate and their likelihood of winning a match (coefficient = 10.45, p less than 0.001). The positive coefficient indicates that players with higher ace rates tend to have greater odds of winning compared with their opponents. A 1 percentage-point increase in ace rate corresponds to approximately 11% higher odds of winning. The model had a concordance of 0.642, indicating some ability to distinguish winners from losers. These findings suggest that ace rate is an important factor associated with match outcomes, although the analysis does not establish causation.
+
