@@ -428,6 +428,18 @@ head(tennis_clean)</code></pre>
 ## 4      79     61     68              2
 ## 5     155     98     89              2
 ## 6      62     41     43              0</code></pre>
+<pre class="r"><code># Calculate ace rates for winners and losers
+tennis_clean$winner_ace_rate &lt;- tennis_clean$w_ace / tennis_clean$w_svpt
+tennis_clean$loser_ace_rate &lt;- tennis_clean$l_ace / tennis_clean$l_svpt
+
+tennis_grass$winner_ace_rate &lt;- tennis_grass$w_ace / tennis_grass$w_svpt
+tennis_grass$loser_ace_rate &lt;- tennis_grass$l_ace / tennis_grass$l_svpt
+
+tennis_clay$winner_ace_rate &lt;- tennis_clay$w_ace / tennis_clay$w_svpt
+tennis_clay$loser_ace_rate &lt;- tennis_clay$l_ace / tennis_clay$l_svpt
+
+tennis_hard$winner_ace_rate &lt;- tennis_hard$w_ace / tennis_hard$w_svpt
+tennis_hard$loser_ace_rate &lt;- tennis_hard$l_ace / tennis_hard$l_svpt</code></pre>
 <pre class="r"><code># Summary
 summary(tennis_clean$ace_difference)</code></pre>
 <pre><code>##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
