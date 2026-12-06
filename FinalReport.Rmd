@@ -113,7 +113,7 @@ An ace scores a point first and the opponent cannot collect the ball. During a g
 
 In the original data set, there were 2,986 matches. We deleted 171 games that didn't have ace statistics because there were only 2,815 games in which we were able to compare both players. Each game, we then took away the number of aces from the loser and added them to the winner. If the difference is positive the winner served more aces, if it is negative the loser served more, and if it is zero then they served the same number. With the two opponents together, we can see the differences that an overall average may obscure. At the United Cup, for instance, Taylor Fritz beat Hubert Hurkacz, with 11 aces to Hurkacz's 17.
 
-The ace count does not tell us how many points were won by a player with an ace, but may vary from one game to another. To compensate for this we divided each player's number of aces by their number of service points. This provides an ace rate that can be compared, across players and matches, on a common basis. Boxplots and histograms were used to display the extent of variation in differences from match to match. We then looked at the average difference in the aces got, the percentage of times the winner had the higher rate, and the variations in the difference by court surface.
+The ace count does not tell us how many points were won by a player with an ace, but may vary from one game to another. To compensate for this we divided each player's number of aces by their number of service points. This provides an ace rate that can be compared, across players and matches, on a common basis. Box plots and histograms were used to display the extent of variation in differences from match to match. We then looked at the average difference in the aces got, the percentage of times the winner had the higher rate, and the variations in the difference by court surface.
 
 # Executive Summary
 1. Using the `r format(n_matches, big.mark = ",")` ATP matches from 2023, we compared the ace rates of winners and losers using paired tests, compared surfaces using ANOVA-type tests, and modeled match outcomes with a conditional logistic regression.
@@ -123,8 +123,32 @@ The ace count does not tell us how many points were won by a player with an ace,
 5. Aces are associated with winning but do not guarantee a win. Losing players sometimes served very high number of aces.
 
 # Data
+Our data comes from the file `atp_matches_2023.csv`, which contains the ATP tour-level matches from the 2023 season, including team events such as the United Cup.The file was downloaded from Jeff Sackmann's public `tennis_atp` GitHub repository (https://github.com/JeffSackmann/tennis_atp). The raw dataset contains 2,986 matches and 49 variables, with one row per match.
+
 ## Data Cleaning
+We first checked the dataset for any missing values. 171 matches were missing serve statistics (including aces and service points), so we removed those matches, since our question depends on knowing each player's aces. This left `r format(n_matches, big.mark = ",")` matches. We then kept only the 9 variables relevant to our question and checked that there were no negative ace counts. Lastly, we split the cleaned data into three data sets by court surface: grass (`r n_grass` matches), clay (`r n_clay`matches), and hard (`r n_hard` matches).
+
+The variables we kept are shown in Table 1.
+
+| Variable | Description |
+|---|---|
+| `tourney_name` | Name of the Tournament |
+| `surface` | Court Surface (Grass, Clay, or Hard) |
+| `winner_name`, `loser_name` | Name of the Winning and Losing Players |
+| `w_ace`, `l_ace` | Number of Aces Served by the Winner and the Loser |
+|`minutes` | Length of the Match in Minutes |
+| `w_svpt`, `l_svpt` | Number of Service Points Played by the Winner and the Loser |
+
+Table: Variables we kept after cleaning.
+
 ## Data Processing
+We created the following new variables:
+- `ace_difference`: the winner's aces minus the loser's aces.
+- `winner_ace_rate` and `loser_ace_rate`: each player's aces divided by their serve points.
+- `ace_rate_difference`: the winner's ace rate minus the loser's ace rate. A positive value means the winner had the higher ace rate.
+
+For the regression model, we also reshaped the data so that each match gave us two rows, one for the winner and one for the loser (`r format(nrow(tennis_long), big.mark = ",")` rows in total). Each row has an outcome variable `won`, equal to 1 is the player won and 0 if they lost. 
+
 # Visualization
 ## Numerical Summaries
 ## Winner vs. Loser Ace Rates
