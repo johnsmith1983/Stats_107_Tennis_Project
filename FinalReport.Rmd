@@ -14,7 +14,17 @@ load("Data/42_DataSaving.RData")
 ```
 
 # Abstract
+
+In our project we want to see if players with more aces win their matches and if there is a different pattern on grass, clay and hard courts. For the 2023 ATP season, 2,815 matches were analyzed, where both the player and opponent had their ace totals recorded. We looked at two statistics for each game – the number of aces and the percentage of each player's service points that were aces – and compared the winner with the loser. Winners averaged 6.96 aces per match while the losers averaged 5.42. The winners also averaged more aces (9.10% compared to 6.38% for the losers). The average difference was 2.72 percentage points, and the 95% confidence interval for the difference was (2.45, 3.00) percentage points. This difference was greatest on hard courts and least on clay. There were 2,788 matches played where their Ace rates were different, with the player who had the higher Ace rate winning 64.31% of the time. Overall, the higher the ace rate, the higher the win percentage, but players did not need to be high-ace to be the victor in more than a third of these games.
+
 # Introduction
+
+An ace scores a point first and the opponent cannot collect the ball. During a game, however, a player can obtain multiple aces and lose the game. Our project is asking: Does the advantage that we witness on a service point level also manifest itself in the final match result? First, let's look at the number of aces the winners and losers recorded in the 2023 ATP season.First, let's look at the number of aces the winners and losers recorded in the 2023 ATP season. We then examine the differences between opponents separately on each of the three surfaces to determine if the difference is similar.
+
+In the original data set, there were 2,986 matches. We deleted 171 games that didn't have ace statistics because there were only 2,815 games in which we were able to compare both players. Each game, we then took away the number of aces from the loser and added them to the winner. If the difference is positive the winner served more aces, if it is negative the loser served more, and if it is zero then they served the same number. With the two opponents together, we can see the differences that an overall average may obscure. At the United Cup, for instance, Taylor Fritz beat Hubert Hurkacz, with 11 aces to Hurkacz's 17.
+
+The ace count does not tell us how many points were won by a player with an ace, but may vary from one game to another. To compensate for this we divided each player's number of aces by their number of service points. This provides an ace rate that can be compared, across players and matches, on a common basis. Boxplots and histograms were used to display the extent of variation in differences from match to match. We then looked at the average difference in the aces got, the percentage of times the winner had the higher rate, and the variations in the difference by court surface.
+
 # Executive Summary
 # Data
 ## Data Cleaning
@@ -29,5 +39,13 @@ load("Data/42_DataSaving.RData")
 ## Does the Gap Differ by the Surface?
 ## Conditional Logistic Regression
 # Conclusions
+
+Winners averaged 1.54 more aces per game than the other players. This trend also held true when we took into account how many service points each player played. Winners had an average of 9.10% aces on their service points, while 6.38% of the losers had an ace. This mean difference was statistically significant when compared to the other in the paired comparison. We also examined the frequency of the pattern by match. In 1793 matches, the winner's ace rate was higher, the loser's ace rate was higher in 995 matches after they set aside 27 matches with the same ace rate for each team. Our within match regression also came up with the same type of answer. Every 1 percentage point increase over an opponent in the ace rate was correlated with approximately 11% chance of winning.
+
+The case comparisons illustrate the usefulness of considering counts and rates. The biggest difference in the average ACE count was for grass, with winners averaging 2.05 more aces than losers. We looked at the percentage of service points which finished in an ace, with the biggest average difference coming on hard courts (3.20 percentage points), then grass (2.89) then clay (1.74). The biggest difference was between hard and clay courts. Both comparison of means and rank based test indicated that there was a greater difference on hard Courts. The grass–clay result was not as consistent between the two methods, and neither method exhibited a clear difference between grass and hard courts.
+
+These results are based on the ATP matches with ace statistics over the 2023 season. The ace rates were also collected from the same games that we analyzed, so we can't determine how much a player's chances of winning would vary based on the number of aces he would serve. Also, return performance and points won on serves that were returned into play might account for the fact that the player with the better ace rate won some games. One component of the gap between winners and losers was related to ace rate across this season and the magnitude of the gap varied by some factors depending on the surface on which they played.
+
+
 ## Project Repository
 ## Summary of Individual Contributions
