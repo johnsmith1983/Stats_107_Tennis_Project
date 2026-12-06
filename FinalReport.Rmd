@@ -116,6 +116,12 @@ In the original data set, there were 2,986 matches. We deleted 171 games that di
 The ace count does not tell us how many points were won by a player with an ace, but may vary from one game to another. To compensate for this we divided each player's number of aces by their number of service points. This provides an ace rate that can be compared, across players and matches, on a common basis. Boxplots and histograms were used to display the extent of variation in differences from match to match. We then looked at the average difference in the aces got, the percentage of times the winner had the higher rate, and the variations in the difference by court surface.
 
 # Executive Summary
+1. Using the `r format(n_matches, big.mark = ",")` ATP matches from 2023, we compared the ace rates of winners and losers using paired tests, compared surfaces using ANOVA-type tests, and modeled match outcomes with a conditional logistic regression.
+2. Winners had a higher ace rates than losers (`r w_rate`% vs `r l_rate`%), and the winner had the higher ace rate in `r pct_higher`% of matches that did not end in a tie.Both parametric and non-parametric tests were significant (p < 0.001).
+3. The winner to loser ace-rate gap is significantly smaller on clay (`r gap_clay` percentage points) than on hard courts(`r gap_hard`), while grass (`r gap_grass`) is similar to hard courts.
+4. Each extra percentage point of ace rate over the opponent is associated with about `r or_percent`% higher odds of winning. The model picks the correct winner in about `r round(100 * conc_main)`% of matches.
+5. Aces are associated with winning but do not guarantee a win. Losing players sometimes served very high number of aces.
+
 # Data
 ## Data Cleaning
 ## Data Processing
