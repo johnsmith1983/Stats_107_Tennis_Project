@@ -1,4 +1,5 @@
 ---
+title: "Do Aces Win Matches? Ace Rates in the 2023 ATP Season"
 author: "Maddie Yasui, Mickey Klimer, Zhifu Lei"
 date: "`r Sys.Date()`"
 output:
@@ -92,9 +93,6 @@ welch_F <- round(welch_anova$statistic, 2)
 welch_df2 <- round(welch_anova$parameter[2], 1)
 kw_stat <- round(kruskal_result$statistic, 2)
 
-# model uses ace rate as a proportion (0 to 1), so
-# we divide the coefficient by 100 to get the effect of 
-# 1 percentge point
 coef_main <- round(coef(ace_logistic_model)[1], 2)
 or_pct <- round(exp(coef(ace_logistic_model)[1] / 100), 3)
 or_lower <- round(exp(confint(ace_logistic_model)[1] / 100), 3)
@@ -110,8 +108,7 @@ lr_stat <- round(summary(ace_logistic_model)$logtest[1], 1)
 In our project we want to see if players with more aces win their matches and if there is a different pattern on grass, clay and hard courts. For the 2023 ATP season, 2,815 matches were analyzed, where both the player and opponent had their ace totals recorded. We looked at two statistics for each game – the number of aces and the percentage of each player's service points that were aces – and compared the winner with the loser. Winners averaged 6.96 aces per match while the losers averaged 5.42. The winners also averaged more aces (9.10% compared to 6.38% for the losers). The average difference was 2.72 percentage points, and the 95% confidence interval for the difference was (2.45, 3.00) percentage points. This difference was greatest on hard courts and least on clay. There were 2,788 matches played where their Ace rates were different, with the player who had the higher Ace rate winning 64.31% of the time. Overall, the higher the ace rate, the higher the win percentage, but players did not need to be high-ace to be the victor in more than a third of these games.
 
 # Introduction
-
-An ace scores a point first and the opponent cannot collect the ball. During a game, however, a player can obtain multiple aces and lose the game. Our project is asking: Does the advantage that we witness on a service point level also manifest itself in the final match result? First, let's look at the number of aces the winners and losers recorded in the 2023 ATP season.First, let's look at the number of aces the winners and losers recorded in the 2023 ATP season. We then examine the differences between opponents separately on each of the three surfaces to determine if the difference is similar.
+An ace scores a point first and the opponent cannot collect the ball. During a game, however, a player can obtain multiple aces and lose the game. Our project is asking: Does the advantage that we witness on a service point level also manifest itself in the final match result? First, let's look at the number of aces the winners and losers recorded in the 2023 ATP season. We then examine the differences between opponents separately on each of the three surfaces to determine if the difference is similar.
 
 In the original data set, there were 2,986 matches. We deleted 171 games that didn't have ace statistics because there were only 2,815 games in which we were able to compare both players. Each game, we then took away the number of aces from the loser and added them to the winner. If the difference is positive the winner served more aces, if it is negative the loser served more, and if it is zero then they served the same number. With the two opponents together, we can see the differences that an overall average may obscure. At the United Cup, for instance, Taylor Fritz beat Hubert Hurkacz, with 11 aces to Hurkacz's 17.
 
@@ -119,16 +116,16 @@ The ace count does not tell us how many points were won by a player with an ace,
 
 # Executive Summary
 1. Using the `r format(n_matches, big.mark = ",")` ATP matches from 2023, we compared the ace rates of winners and losers using paired tests, compared surfaces using ANOVA-type tests, and modeled match outcomes with a conditional logistic regression.
-2. Winners had a higher ace rates than losers (`r w_rate`% vs `r l_rate`%), and the winner had the higher ace rate in `r pct_higher`% of matches that did not end in a tie.Both parametric and non-parametric tests were significant (p < 0.001).
-3. The winner to loser ace-rate gap is significantly smaller on clay (`r gap_clay` percentage points) than on hard courts(`r gap_hard`), while grass (`r gap_grass`) is similar to hard courts.
+2. Winners had a higher ace rate than losers (`r w_rate`% vs `r l_rate`%), and the winner had the higher ace rate in `r pct_higher`% of matches that did not end in a tie. Both parametric and non-parametric tests were significant (p < 0.001).
+3. The winner to loser ace-rate gap is significantly smaller on clay (`r gap_clay` percentage points) than on hard courts (`r gap_hard`), while grass (`r gap_grass`) is similar to hard courts.
 4. Each extra percentage point of ace rate over the opponent is associated with about `r or_percent`% higher odds of winning. The model picks the correct winner in about `r round(100 * conc_main)`% of matches.
-5. Aces are associated with winning but do not guarantee a win. Losing players sometimes served very high number of aces.
+5. Aces are associated with winning but do not guarantee a win. Losing players sometimes served a very high number.
 
 # Data
-Our data comes from the file `atp_matches_2023.csv`, which contains the ATP tour-level matches from the 2023 season, including team events such as the United Cup.The file was downloaded from Jeff Sackmann's public `tennis_atp` GitHub repository (https://github.com/JeffSackmann/tennis_atp). The raw dataset contains 2,986 matches and 49 variables, with one row per match.
+Our data comes from the file `atp_matches_2023.csv`, which contains the ATP tour-level matches from the 2023 season, including team events such as the United Cup. The file was downloaded from Jeff Sackmann's public `tennis_atp` GitHub repository (https://github.com/JeffSackmann/tennis_atp). The raw data set contains 2,986 matches and 49 variables, with one row per match.
 
 ## Data Cleaning
-We first checked the dataset for any missing values. 171 matches were missing serve statistics (including aces and service points), so we removed those matches, since our question depends on knowing each player's aces. This left `r format(n_matches, big.mark = ",")` matches. We then kept only the 9 variables relevant to our question and checked that there were no negative ace counts. Lastly, we split the cleaned data into three data sets by court surface: grass (`r n_grass` matches), clay (`r n_clay`matches), and hard (`r n_hard` matches).
+We first checked the data set for any missing values. 171 matches were missing serve statistics (including aces and service points), so we removed those matches, since our question depends on knowing each player's aces. This left `r format(n_matches, big.mark = ",")` matches. We then kept only the 9 variables relevant to our question and checked that there were no negative ace counts. Lastly, we split the cleaned data into three data sets by court surface: grass (`r n_grass` matches), clay (`r n_clay` matches), and hard (`r n_hard` matches).
 
 The variables we kept are shown in Table 1.
 
@@ -145,11 +142,12 @@ Table: Variables we kept after cleaning.
 
 ## Data Processing
 We created the following new variables:
+
 - `ace_difference`: the winner's aces minus the loser's aces.
 - `winner_ace_rate` and `loser_ace_rate`: each player's aces divided by their serve points.
 - `ace_rate_difference`: the winner's ace rate minus the loser's ace rate. A positive value means the winner had the higher ace rate.
 
-For the regression model, we also reshaped the data so that each match gave us two rows, one for the winner and one for the loser (`r format(nrow(tennis_long), big.mark = ",")` rows in total). Each row has an outcome variable `won`, equal to 1 is the player won and 0 if they lost. 
+For the regression model, we also reshaped the data so that each match gave us two rows, one for the winner and one for the loser (`r format(nrow(tennis_long), big.mark = ",")` rows in total). Each row has an outcome variable `won`, equal to 1 if the player won and 0 if they lost. 
 
 # Visualization
 ## Numerical Summaries
@@ -252,12 +250,12 @@ The median ace-rate difference is positive on all three surfaces. Clay has both 
 ## Do Winners Have Higher Ace Rates Than Losers?
 Since each match gives us a winner and a loser, the two ace rates are paired. We used a **paired t-test** to test whether the mean difference in ace rate is zero. The test was significant (t = `r t_stat`, df = `r t_df`, p < 0.001). Winners had an ace rate `r gap_all` percentage points higher than their opponents on average, with a 95% confidence interval from `r t_lower` to `r t_upper` percentage points.
 
-The t-test assumes the differences are around normal, but our plots show a lot of outliers. Because of this, we ran a **Wilcoxon signed-rank test**, which only uses ranks and does not assume normality. It was also significant (p `r show_p(wilcox_result$p_value)`), so our result does not depend on the normality assumption
+The t-test assumes the differences are around normal, but our plots show a lot of outliers. Because of this, we ran a **Wilcoxon signed-rank test**, which only uses ranks and does not assume normality. It was also significant (p `r show_p(wilcox_result$p.value)`), so our result does not depend on the normality assumption.
 
 We then used a **binomial test** to check how often the winner had the higher ace rate. We excluded `r equal_rates` matches where both the players had the same ace rate. In the remaining `r format(n_nontied, big.mark = ",")` matches, the winner had the higher ace rate `r winner_higher` times (`r pct_higher`%). This matches the scatter plot, where most points are above the line.
 
 ## Does the Gap Differ by the Surface?
-We used a **one-way ANOVA** to compare the ace-rate difference across the grass, clay, and hard surfaced courts. The ANOVA was significant (F = `r anova_F`, p `r show_p(summary(surface_anova)[[1]][1, "Pr(>F)"])`). Before we had trusted it, we checked its assumptions.
+We used a **one-way ANOVA** to compare the ace-rate difference across the grass, clay, and hard surfaced courts. The ANOVA was significant (F = `r anova_F`, p `r show_p(summary(surface_anova)[[1]][1, "Pr(>F)"])`). Before trusting it, we checked its assumptions.
 
 ```{r anova-check, fig.height = 2.8, fig.width = 7}
 par(mfrow = c(1, 2))
@@ -268,9 +266,9 @@ qqline(anova_residuals, col = "red")
 par(mfro = c(1, 1))
 
 ```
-The histogram of residuals is centered at zero and roughly symmetric, but the Q-Q plot curves away from the line at both ends, which means the residuals have heavier tails than a normal distribution. Since every surface has at least `r n_grass` matches, the Central Limit Theorm still makes the group means approximately normal. A bigger problem is the equal-variance assumption. The **Fligner-Killeen test** strongly rejected equal variances across surfaces (p `r show_p(fligner_result$p.value)`), which matches the narrower spread on clay in the boxplot.
+The histogram of residuals is centered at zero and roughly symmetric, but the Q-Q plot curves away from the line at both ends, which means the residuals have heavier tails than a normal distribution. Since every surface has at least `r n_grass` matches, the Central Limit Theorem still makes the group means approximately normal. A bigger problem is the equal-variance assumption. The **Fligner-Killeen test** strongly rejected equal variances across surfaces (p `r show_p(fligner_result$p.value)`), which matches the narrower spread on clay in the box plot.
 
-Because of this, we used **Welch's ANOVA**, which does not assume equal variances. It was also significant (F = `r welch_F`, df = 2 and `r welch_df2`, p `r show_p(welch_anova$p.value)`). The **Kruskal-Wallis test**, a non-parametric version of ANOVA, agreed (chi-squared = `r kw_stat`, df = 2, p `r show_p(kruskal_result$p.value)`). To see which surfaces are better, we ran pairwise Welch t-tests and pairwaise Wilcoxin tests with a Holm adjustment for multiple comparisons (Table 3).
+Because of this, we used **Welch's ANOVA**, which does not assume equal variances. It was also significant (F = `r welch_F`, df = 2 and `r welch_df2`, p `r show_p(welch_anova$p.value)`). The **Kruskal-Wallis test**, a non-parametric version of ANOVA, agreed (chi-squared = `r kw_stat`, df = 2, p `r show_p(kruskal_result$p.value)`). To see which surfaces differ, we ran pairwise Welch t-tests and pairwise Wilcoxon tests with a Holm adjustment for multiple comparisons (Table 3).
 
 ```{r pairwise-table}
 pairwise_table <- data.frame(
@@ -308,6 +306,7 @@ model_table <- data.frame(
 )
 
 knitr::kable(model_table,
+             row.names = FALSE,
              col.names = c("Term", "Coefficient", "Odds Ratio (per 1 pct. point)",
                            "95% CI", "p-value", "Concordance"),
              caption = "Conditional logistic regression of winning on ace rate.")
@@ -325,9 +324,11 @@ These results are based on the ATP matches with ace statistics over the 2023 sea
 
 ## Project Repository
 The complete project including: Data, R Code, data processing files, and visualizations is on this GitHub:
-[https://github.com/johnsmith1983/Stats_107_Tennis_Project]
+[https://github.com/johnsmith1983/Stats_107_Tennis_Project](https://github.com/johnsmith1983/Stats_107_Tennis_Project)
 
 ## Summary of Individual Contributions
-Mickey:
-Maddie:
-Zhifu: Wrote the Abstract, Introduction, and the Conlusion of the final report.
+Mickey Klimer:
+
+Maddie Yasui:Wrote all of the R code in the report. This includes coding the statistical analysis (paired, ANOVA-type, non-parametric, and pairwise tests with assumption checks), the conditional logistic regression, and all figures and tables. Linked every reported result to the R output so the report updates automatically, wrote the Executive Summary, Data, Visualization, and Analysis sections, and created, compiled and edited the final report.
+
+Zhifu Lei: Wrote the Abstract, Introduction, and the Conclusion of the final report.
