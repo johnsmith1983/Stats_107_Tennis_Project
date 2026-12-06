@@ -8,9 +8,99 @@ output: html_document
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
                       fig.align = "center")
 source("00_requirements.R")
-source("01_funct_Processing.R")
+library(survival)
 
-load("Data/42_DataSaving.RData")
+load("Data/22_DataSaving.RData")
+
+show_p <- function(p) {
+  ifelse(p < 0.001, "< 0.001", paste("=", round(p, 3)))
+}
+```
+
+```{r}
+# Winner - loser ace-rate difference for each of the matches
+tennis_clean$ace_rate_difference <- tennis_clean$winner_ace_rate - tennis_clean$loser_ace_rate
+tennis_grass$ace_rate_difference <- tennis_grass$winner_ace_rate - tennis_grass$loser_ace_rate
+tennis_clay$ace_rate_difference <- tennis_clay$winner_ace_rate - tennis_clay$loser_ace_rate
+tennis_hard$ace_rate_difference <- tennis_hard$winner_ace_rate - tennis_hard$loser_ace_rate
+
+# paired t-test and wilcoxon signed-rank test
+ace_rate_test <- t.test(tennis_clean$winner_ace_rate, tennis_clean$loser_ace_rate,
+                        paired = TRUE)
+wilcox_result <- wilcox.test(tennis_clean$winner_ace_rate, tennis_clean$loser_ace_rate,
+                             paired = TRUE, exact = FALSE)
+
+# binomial test
+winner_higher <- sum(tennis_clean$ace_rate_difference > 0)
+loser_higher <- sum(tennis_clean$ace_rate_difference < 0)
+equal_rates  <- sum(tennis_clean$ace_rate_difference == 0)
+binomial_result <- binom.test(winner_higher, winner_higher + loser_higher,
+                              p = 0.5, alternative = "greater")
+
+# surface comparisons
+surface_anova <- aov(ace_rate_difference ~ surface, data = tennis_clean)
+anova_residuals <- residuals(surface_anova)
+fligner_result <- fligner.test(ace_rate_difference ~ surface, data = tennis_clean)
+welch_anova <- oneway.test(ace_rate_difference ~ surface, data = tennis_clean,
+                           var.equal = FALSE)
+kruskal_result <- kruskal.test(ace_rate_difference ~ surface, data = tennis_clean)
+pairwise_welch <- pairwise.t.test(tennis_clean$ace_rate_difference, tennis_clean$surface,
+                                  pool.sd = FALSE, p.adjust.method = "holm")
+pairwise_wilcox <- pairwise.wilcox.test(tennis_clean$ace_rate_difference,
+                                        tennis_clean$surface, p.adjust.method = "holm")
+
+# conditional logistic regression (one row per player per match)
+n <- nrow(tennis_clean)
+tennis_long <- data.frame(
+  match_id = rep(1:n, each = 2),
+  surface = rep(tennis_clean$surface, each = 2),
+  ace_rate = c(rbind(tennis_clean$winner_ace_rate, tennis_clean$loser_ace_rate)),
+  won = rep(c(1, 0), time = n)
+)
+ace_logistic_model <- clogit(won ~ ace_rate + strata(match_id), data = tennis_long)
+
+# numbers written in the text
+n_matches <- nrow(tennis_clean)
+n_grass <- nrow(tennis_grass)
+n_clay <- nrow(tennis_clay)
+n_hard <- nrow(tennis_hard)
+
+mean_w_ace <- round(mean(tennis_clean$w_ace), 2)
+mean_l_ace <- round(mean(tennis_clean$l_ace), 2)
+
+w_rate <- round(100 * mean(tennis_clean$ace_rate_difference), 2)
+l_rate <- round(100 * mean(tennis_clean$loser_ace_rate), 2)
+
+gap_all <- round(100 * mean(tennis_clean$ace_rate_difference), 2)
+gap_grass <- round(100 * mean(tennis_grass$ace_rate_difference), 2)
+gap_clay <- round(100 * mean(tennis_clay$ace_rate_difference), 2)
+gap_hard <- round(100 * mean(tennis_hard$ace_rate_difference), 2)
+
+t_stat <- round(ace_rate_test$statistic, 2)
+t_df <- ace_rate_test$parameter
+t_lower <- round(100 * ace_rate_test$conf.int[1], 2)
+t_upper <- round(100 * ace_rate_test$conf.int[2], 2)
+
+n_nontied <- winner_higher + loser_higher
+pct_higher <- round(100 * binomial_result$estimate, 1)
+binom_lower <- round(100 * binomial_result$conf.int[1], 1)
+
+anova_F <- round(summary(surface_anova)[[1]][1, "F value"], 2)
+welch_F <- round(welch_anova$statistic, 2)
+welch_df2 <- round(welch_anova$parameter[2], 1)
+kw_stat <- round(kruskal_result$statistic, 2)
+
+# model uses ace rate as a proportion (0 to 1), so
+# we divide the coefficient by 100 to get the effect of 
+# 1 percentge point
+coef_main <- round(coef(ace_logistic_model)[1], 2)
+or_pct <- round(exp(coef(ace_logistic_model)[1] / 100), 3)
+or_lower <- round(exp(confint(ace_logistic_model)[1] / 100), 3)
+or_upper <- round(exp(confint(ace_logistic_model)[2] / 100), 3)
+or_percent <- round(100 * (or_pct - 1), 1)
+conc_main <- round(summary(ace_logistic_model)$concordance[1], 3)
+lr_stat <- round(summary(ace_logistic_model)$logtest[1], 1)
+
 ```
 
 # Abstract
