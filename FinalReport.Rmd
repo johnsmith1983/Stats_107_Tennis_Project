@@ -249,12 +249,72 @@ abline(h = 0, lty = 2)
 The median ace-rate difference is positive on all three surfaces. Clay has both the smallest median and the narrowest spread, meaning winners and losers tend to have more similar ace rates on clay. This suggests that the difference between winners and loser could depend on the court surface, which we have tested in the next section.
 
 # Analysis
-
 ## Do Winners Have Higher Ace Rates Than Losers?
+Since each match gives us a winner and a loser, the two ace rates are paired. We used a **paired t-test** to test whether the mean difference in ace rate is zero. The test was significant (t = `r t_stat`, df = `r t_df`, p < 0.001). Winners had an ace rate `r gap_all` percentage points higher than their opponents on average, with a 95% confidence interval from `r t_lower` to `r t_upper` percentage points.
+
+The t-test assumes the differences are around normal, but our plots show a lot of outliers. Because of this, we ran a **Wilcoxon signed-rank test**, which only uses ranks and does not assume normality. It was also significant (p `r show_p(wilcox_result$p_value)`), so our result does not depend on the normality assumption
+
+We then used a **binomial test** to check how often the winner had the higher ace rate. We excluded `r equal_rates` matches where both the players had the same ace rate. In the remaining `r format(n_nontied, big.mark = ",")` matches, the winner had the higher ace rate `r winner_higher` times (`r pct_higher`%). This matches the scatter plot, where most points are above the line.
 
 ## Does the Gap Differ by the Surface?
+We used a **one-way ANOVA** to compare the ace-rate difference across the grass, clay, and hard surfaced courts. The ANOVA was significant (F = `r anova_F`, p `r show_p(summary(surface_anova)[[1]][1, "Pr(>F)"])`). Before we had trusted it, we checked its assumptions.
+
+```{r anova-check, fig.height = 2.8, fig.width = 7}
+par(mfrow = c(1, 2))
+hist(anova_residuals, breaks = 40,
+     main = "Histogram of ANOVA Residuals", xlab = "Residuals")
+qqnorm(anova_residuals, main = "Normal Q-Q Plot of Residuals", cex = 0.4)
+qqline(anova_residuals, col = "red")
+par(mfro = c(1, 1))
+
+```
+The histogram of residuals is centered at zero and roughly symmetric, but the Q-Q plot curves away from the line at both ends, which means the residuals have heavier tails than a normal distribution. Since every surface has at least `r n_grass` matches, the Central Limit Theorm still makes the group means approximately normal. A bigger problem is the equal-variance assumption. The **Fligner-Killeen test** strongly rejected equal variances across surfaces (p `r show_p(fligner_result$p.value)`), which matches the narrower spread on clay in the boxplot.
+
+Because of this, we used **Welch's ANOVA**, which does not assume equal variances. It was also significant (F = `r welch_F`, df = 2 and `r welch_df2`, p `r show_p(welch_anova$p.value)`). The **Kruskal-Wallis test**, a non-parametric version of ANOVA, agreed (chi-squared = `r kw_stat`, df = 2, p `r show_p(kruskal_result$p.value)`). To see which surfaces are better, we ran pairwise Welch t-tests and pairwaise Wilcoxin tests with a Holm adjustment for multiple comparisons (Table 3).
+
+```{r pairwise-table}
+pairwise_table <- data.frame(
+  Comparison = c("Grass Vs. Clay", "Hard Vs. Clay", "Hard Vs. Grass"),
+  Difference = c(gap_grass - gap_clay, gap_hard - gap_clay, gap_hard - gap_grass),
+  Welch = c(pairwise_welch$p.value["Grass", "Clay"],
+            pairwise_welch$p.value["Hard", "Clay"],
+            pairwise_welch$p.value["Hard", "Grass"]),
+  Wilcoxon = c(pairwise_wilcox$p.value["Grass", "Clay"],
+               pairwise_wilcox$p.value["Hard", "Clay"],
+               pairwise_wilcox$p.value["Hard", "Grass"]),
+  row.names = NULL
+)
+pairwise_table$Welch <- show_p(pairwise_table$Welch)
+pairwise_table$Wilcoxon <- show_p(pairwise_table$Wilcoxon)
+
+knitr::kable(pairwise_table, digits = 2,
+             col.names = c("Comparison", "Difference in Gap (pct. points)",
+                           "Welch t-test p", "Wilcoxon p"),
+             caption = "Pairwise comparisons of the ace-rate gap (Holm-adjusted p-values).")
+```
+Both methods show that the gap on hard courts is significantly larger than on clay, and neither finds a difference between hard and grass. For grass vs. clay, the Welch test was significant but the Wilcoxon test was not. This can happen because the Welch test compares means while the Wilcoxon test compares ranks, and grass has the smallest sample. So we see the grass vs clay difference as weaker evidence. Overall, these tests support what we saw in the box plots. The gap between winners and losers is smallest on the clay surface.
 
 ## Conditional Logistic Regression
+To estimate how much ace rate changes a player's chance of winning, we fit a **conditional logistic regression** using `clogit()` from the `survival` package. We used the reshaped data with two rows per match, where the outcome is `won` and the predictor is the player's ace rate. We chose this model instead of a regular logistic regression because the two players in a match are not independent; only one of them wins. The conditional model compares each winner only with their own opponent. 
+
+```{r model-table}
+model_table <- data.frame(
+  Term = "Ace rate",
+  Coefficient = coef_main,
+  OR = or_pct,
+  CI = paste0(or_lower, " to ", or_upper),
+  P = show_p(summary(ace_logistic_model)$coefficients[1, "Pr(>|z|)"]),
+  Concordance = conc_main
+)
+
+knitr::kable(model_table,
+             col.names = c("Term", "Coefficient", "Odds Ratio (per 1 pct. point)",
+                           "95% CI", "p-value", "Concordance"),
+             caption = "Conditional logistic regression of winning on ace rate.")
+```
+The coefficient for ace rate is `r coef_main`. Because ace rate is measured as a proportion from 0 to 1, we divided the coefficient by 100 to get the effect of one percentage point. The odds ratio is `r or_pct` (95% CI: `r or_lower` to `r or_upper`, p < 0.001), which means that each extra percentage point of ace rate over the opponent is associated with about `r or_percent`% higher odds of winning. For example, a player whose ace rate is 5 percentage points higher than their opponent's has an estimated `r round(100 * or_pct^5 / (1 + or_pct^5))`% chance of winning. The likelihood-ratio test for the whole model was also significant (chi-squared = `r lr_stat` on 1 df, p < 0.001).
+
+**Model fit and assumptions.** The model has an accuracy of `r conc_main`, which means that in about `r round(100 * conc_main)`% of matches the player with the higher ace rate was the winner. This is clearly better than the 50% we would get by guessing, but it is not perfect, which matches the many losers with high ace rates in our plots. The conditional logistic model assumes that the log-odds of winning change in a straight line with ace rate and that matches are independent of each other. The second assumption is only roughly true, because many players appear in more than one match. The model also does not control for other things that affect winning, like player ranking or return skill.
 
 # Conclusions
 Winners averaged 1.54 more aces per game than the other players. This trend also held true when we took into account how many service points each player played. Winners had an average of 9.10% aces on their service points, while 6.38% of the losers had an ace. This mean difference was statistically significant when compared to the other in the paired comparison. We also examined the frequency of the pattern by match. In 1793 matches, the winner's ace rate was higher, the loser's ace rate was higher in 995 matches after they set aside 27 matches with the same ace rate for each team. Our within match regression also came up with the same type of answer. Every 1 percentage point increase over an opponent in the ace rate was correlated with approximately 11% chance of winning.
@@ -263,9 +323,11 @@ The case comparisons illustrate the usefulness of considering counts and rates. 
 
 These results are based on the ATP matches with ace statistics over the 2023 season. The ace rates were also collected from the same games that we analyzed, so we can't determine how much a player's chances of winning would vary based on the number of aces he would serve. Also, return performance and points won on serves that were returned into play might account for the fact that the player with the better ace rate won some games. One component of the gap between winners and losers was related to ace rate across this season and the magnitude of the gap varied by some factors depending on the surface on which they played.
 
-
 ## Project Repository
+The complete project including: Data, R Code, data processing files, and visualizations is on this GitHub:
+[https://github.com/johnsmith1983/Stats_107_Tennis_Project]
+
 ## Summary of Individual Contributions
 Mickey:
 Maddie:
-Zhifu:
+Zhifu: Wrote the Abstract, Introduction, and the Conlusion of the final report.
