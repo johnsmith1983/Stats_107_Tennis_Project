@@ -326,7 +326,7 @@ The complete project including: Data, R Code, data processing files, and visuali
 [https://github.com/johnsmith1983/Stats_107_Tennis_Project](https://github.com/johnsmith1983/Stats_107_Tennis_Project)
 
 ## Summary of Individual Contributions
-Mickey Klimer:
+Mickey Klimer: Wrote all the code for the requirements, functions, tennis cleaning, processing, visualizations, and statistical analysis. Also wrote all of the analysis after this. Also created and wrote every file other than this.
 
 Maddie Yasui: Wrote all of the R code in the report. This includes coding the statistical analysis (paired, ANOVA-type, non-parametric, and pairwise tests with assumption checks), the conditional logistic regression, and all figures and tables. Linked every reported result to the R output so the report updates automatically, wrote the Executive Summary, Data, Visualization, and Analysis sections, and created, compiled and edited the final report.
 
